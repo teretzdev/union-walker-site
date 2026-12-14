@@ -1,24 +1,25 @@
-# union-walker
+# union-walker-site
 
-Interactive 3D Union Walker site (three.js): exterior orbit, rooms, hotspots.
+Union Crawler 3D site (three.js): the exterior, the bridge, the cantina and the
+mech bay, with hotspot markers and an orbit camera.
+
+Live site: https://teretzdev.github.io/union-walker-site/
+
+Zip of the same files: https://teretzdev.github.io/union-walker-site/union-walker.zip
+
+GitHub Pages serves the root of `main` as plain files. There is no build step:
+`.nojekyll` stops Jekyll from processing the folder, and `index.html` loads
+`src/main.js` as an ES module.
 
 ## Source of truth
 
-`main` on GitHub is the source of truth:
-https://github.com/teretzdev/union-walker
+`main` in this repo is the source of truth for the site. The same files are
+also kept in `docs/` of `teretzdev/union-walker`, which is the game repo.
 
-Each chat works in its own copy on its own branch. A copy is not part of the
-project until it is pushed to `main`.
-
-Rules:
-
-1. Run `git fetch origin` and `git merge origin/main` before you change a file.
-2. Push to `main` when the change is ready.
-3. If a push is rejected, pull again, then push.
-4. Do not start new work from an old copy.
-
-The legs are in `src/crawler.js`.
+## Cost of a room
 
 A room costs one draw per material, not one per prop: each room is baked once
 at load (`src/merge.js`), and the hull, the deck town and the other two rooms
 are not drawn while you stand inside.
+
+The legs are in `src/crawler.js`.
