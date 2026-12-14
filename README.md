@@ -11,8 +11,8 @@ A link can open a room straight away: add `#interior`, `#cantina`, `#mechbay`
 or `#cutaway` to the address. The address follows the room as you click, so a
 link is always shareable.
 
-The link shows a card when it is pasted into a chat or a mail: `social.png` is
-the 1200x630 image, `favicon.svg` is the tab icon.
+The link shows a card when it is pasted into a chat or a mail: `social.jpg` is
+the 1200x630 JPEG, `favicon.svg` is the tab icon.
 
 GitHub Pages serves the root of `main` as plain files. There is no build step:
 `.nojekyll` stops Jekyll from processing the folder, and `index.html` loads
