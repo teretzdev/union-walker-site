@@ -10,9 +10,15 @@ import { mergeStatic } from './merge.js';
 /* ------------------------------------------------------------------ */
 /* Renderer                                                            */
 /* ------------------------------------------------------------------ */
+// A sharp panel gets more pixels, but never more than 2x. The rooms cost about
+// 1 ms a frame now, so a Retina screen can have the detail back.
+function pixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
 const host = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -334,6 +340,9 @@ function requestRender(n = 2) {
 // touch-first screen the view stays where you leave it, a tap may drift a
 // little further, and the hint speaks of taps and pinches.
 const touchFirst = window.matchMedia('(pointer: coarse)').matches;
+// Some people ask their system for less motion: no slow self-turn, no camera
+// sweep. The room still opens, it just arrives at once.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAP_SLOP = touchFirst ? 14 : 6;
 
 const orbit = new OrbitControls(camera, renderer.domElement);
@@ -344,7 +353,7 @@ orbit.minDistance = 60;
 orbit.maxDistance = 1500;
 orbit.maxPolarAngle = Math.PI * 0.495;
 orbit.enablePan = false;
-orbit.autoRotate = !touchFirst; // a slow turn, so the crawler shows itself
+orbit.autoRotate = !touchFirst && !reduceMotion; // a slow turn, so the crawler shows itself
 orbit.autoRotateSpeed = 0.14;
 orbit.addEventListener('change', () => requestRender(2));
 orbit.update();
@@ -356,7 +365,7 @@ function holdAutoRotate() {
   orbit.autoRotate = false;
   clearTimeout(orbitHold);
   orbitHold = setTimeout(() => {
-    if (!touchFirst && !isRoom(mode)) orbit.autoRotate = true;
+    if (!touchFirst && !reduceMotion && !isRoom(mode)) orbit.autoRotate = true;
   }, 4000);
 }
 orbit.addEventListener('start', holdAutoRotate);
@@ -450,7 +459,7 @@ function interiorQuat() {
   return new THREE.Quaternion().setFromEuler(new THREE.Euler(look.pitch + lift, look.yaw, 0, 'YXZ'));
 }
 
-function startTween(toPos, toQuat, dur = 1.15) {
+function startTween(toPos, toQuat, dur = reduceMotion ? 0 : 1.15) {
   tween = {
     p0: camera.position.clone(),
     p1: toPos.clone(),
@@ -600,11 +609,16 @@ function setMode(next) {
     setFaded(next === 'cutaway');
   }
 
-  orbit.autoRotate = !isRoom(next) && !touchFirst;
+  orbit.autoRotate = !isRoom(next) && !touchFirst && !reduceMotion;
   mode = next;
   card.classList.remove('open');
   updateUI();
   renderer.shadowMap.needsUpdate = true;
+  // The address follows the room, so a link can open the cantina or the bay.
+  const nextHash = next === 'exterior' ? '' : `#${next}`;
+  if (window.location.hash !== nextHash) {
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
+  }
   requestRender(3);
 }
 
@@ -909,7 +923,7 @@ function frame(now) {
 
   if (tween) {
     tween.t += dt;
-    const k = Math.min(1, tween.t / tween.dur);
+    const k = tween.dur > 0 ? Math.min(1, tween.t / tween.dur) : 1;
     const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camera.position.lerpVectors(tween.p0, tween.p1, e);
     camera.quaternion.slerpQuaternions(tween.q0, tween.q1, e);
@@ -960,7 +974,11 @@ function frame(now) {
   }
 }
 
+const LINK_MODES = ['interior', 'cantina', 'mechbay', 'cutaway'];
+const linked = window.location.hash.replace('#', '');
 updateUI();
+// A link with a room in it opens straight into that room.
+if (LINK_MODES.includes(linked)) setMode(linked);
 // One frame is enough now that nothing moves; extra warm-up frames only add
 // seconds of freeze on a software renderer.
 requestRender(1);
@@ -973,7 +991,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(1);
+  renderer.setPixelRatio(pixelRatio());
 
   homeFraming(camera.aspect);
 
